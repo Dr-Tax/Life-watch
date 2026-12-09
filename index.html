@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LIFE WATCH — Every Second Counts</title>
+<meta name="claude:search" content="A personal life watch that counts total hours since you start it and never resets at midnight. You log activities by hand, see charts, a daily timeline and simple insights. Stored only in your browser. Similar to a time tracker or life clock.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sora:wght@200;300;400&display=swap">
+<style>
+:root{--bg:#05070d;--sf:#0b0f19;--fg:#e8ebf2;--mut:#8a93a6;--ln:#1a2133;--acc:#86d3ff;--gold:#c9a45c;--bad:#ff8a80;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f1ec;--sf:#fff;--fg:#10131c;--mut:#5d6578;--ln:#d9d6cd;--acc:#0f6a9a;--gold:#8a6a22;--bad:#b3261e;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#05070d;--sf:#0b0f19;--fg:#e8ebf2;--mut:#8a93a6;--ln:#1a2133;--acc:#86d3ff;--gold:#c9a45c;--bad:#ff8a80}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:720px;margin:0 auto;padding:20px 20px 110px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.brand b{font:300 15px "Sora",sans-serif;letter-spacing:.32em}.brand span{color:var(--mut);font-size:13px}
+h2{font:300 22px "Sora",sans-serif;margin:28px 0 12px}h3{font-weight:500;font-size:14px;color:var(--mut);margin:26px 0 10px}
+.num{font-family:"Sora",ui-monospace,sans-serif;font-variant-numeric:tabular-nums;font-weight:200}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--ln);z-index:5}
+nav button{flex:1;max-width:120px;background:none;border:0;color:var(--mut);font:500 13px inherit;font-family:inherit;padding:10px 4px;border-radius:10px;cursor:pointer}
+nav button[aria-current=true]{color:var(--fg);background:var(--sf);box-shadow:inset 0 -2px 0 var(--gold)}
+button,input,select{font:inherit;color:inherit}
+.btn{background:var(--sf);border:1px solid var(--ln);border-radius:999px;padding:11px 22px;cursor:pointer;transition:border-color .2s,transform .1s}
+.btn:hover{border-color:var(--acc)}.btn:active{transform:scale(.97)}
+.btn.main{background:linear-gradient(180deg,#d8b872,#a8853f);color:#1a1405;border:0;font-weight:600;letter-spacing:.06em}
+.btn.sm{padding:6px 12px;font-size:13px}.btn.bad{color:var(--bad)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+.dial{position:relative;width:min(88vw,380px);margin:14px auto}
+.dial svg{display:block;width:100%}
+.dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.big{font-size:clamp(42px,13vw,66px);line-height:1}
+.cap{color:var(--mut);font-size:12px;letter-spacing:.2em;margin-top:8px}
+.parts{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:14px 0;margin:6px 0 18px}
+.parts .num{font-size:28px;display:block}.parts small{color:var(--mut);font-size:12px}
+.ctl{display:flex;gap:10px;justify-content:center;margin:18px 0}
+.list>div{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:center}
+.list small,.mut{color:var(--mut)}.list .r{text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips .btn{padding:9px 16px}
+.live{border:1px solid var(--gold);border-radius:16px;padding:14px 16px;margin:14px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar{height:6px;border-radius:3px;background:var(--ln);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px}.kpi .num{font-size:30px;display:block}.kpi small{color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:999px;overflow:hidden}.seg button{background:none;border:0;padding:7px 16px;cursor:pointer;color:var(--mut)}.seg [aria-pressed=true]{background:var(--sf);color:var(--fg)}
+.strip{position:relative;height:26px;background:var(--sf);border-radius:6px;overflow:hidden;margin:8px 0 4px}.strip i{position:absolute;top:0;bottom:0;background:var(--acc);opacity:.85;border-left:1px solid var(--bg)}
+.tl>div{position:relative;padding:8px 0 8px 22px;border-left:1px solid var(--ln);margin-left:6px}.tl>div::before{content:"";position:absolute;left:-4px;top:15px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}#modal.on{display:flex}
+#modal>div{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:20px;width:100%;max-width:420px;display:grid;gap:12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--sf);border:1px solid var(--ln);padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90vw}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+textarea{width:100%;height:110px;background:var(--sf);border:1px solid var(--ln);border-radius:10px;color:var(--fg);padding:10px;font:12px ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><b>LIFE WATCH</b><span>Every second counts</span></div>
+<div id="warn" class="err"></div>
+<div id="view"></div>
+</main>
+<nav id="nav"></nav>
+<div id="modal"></div><div id="toast"></div>
+<script>
+"use strict";
+/* ===== Constants ===== */
+const KEY="lifewatch.v1",DAY=864e5,HR=36e5,MIN=6e4;
+const PRE=["Studying","Sleeping","Working","Exercising","Social Media","YouTube","Gaming","Reading","Traveling","Other"];
+const CAT={Studying:"p",Working:"p",Exercising:"p",Reading:"p","Social Media":"e",YouTube:"e",Gaming:"e",Sleeping:"r"};
+const CN={p:"Productive",e:"Entertainment",r:"Rest",o:"Other"};
+const CC={p:"#86d3ff",e:"#c9a45c",r:"#6b7bd6",o:"#59627a"};
+const TABS=[["watch","Watch"],["acts","Activities"],["stats","Analytics"],["line","Timeline"],["ins","Insights"]];
+let tab="watch",period="week",lineDay=Date.now(),editId=null,tickRefs=null,storageOK=true;
+
+/* ===== Storage ===== */
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.segs)&&Array.isArray(o.acts))return o}catch(e){storageOK=false}
+ return{segs:[],acts:[],overlap:false,startedAt:null}}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){storageOK=false;warn();return false}}
+function warn(){$("#warn").textContent=storageOK?"":"Storage is blocked in this browser, so data will be lost when you close the page. Turn off private browsing to keep it."}
+
+/* ===== Helpers ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p2=n=>String(n).padStart(2,"0");
+const fd=ms=>Math.floor(ms/HR)+"h "+p2(Math.floor(ms/MIN)%60)+"m";
+const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+const dtm=ms=>new Date(ms).toLocaleString([],{dateStyle:"medium",timeStyle:"short"});
+const loc=ms=>{const d=new Date(ms-new Date(ms).getTimezoneOffset()*MIN);return d.toISOString().slice(0,16)};
+const sod=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime()};
+const addD=(ms,n)=>{const d=new Date(ms);d.setDate(d.getDate()+n);return d.getTime()};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2600)}
+
+/* ===== Life Watch (elapsed since start, stored as run segments) ===== */
+const running=()=>S.segs.length&&S.segs[S.segs.length-1].e==null;
+function elapsed(n=Date.now()){return S.segs.reduce((a,g)=>a+Math.max(0,(g.e==null?n:g.e)-g.s),0)}
+function watchStart(){S.segs.push({s:Date.now(),e:null});if(!S.startedAt)S.startedAt=S.segs[0].s;save();render()}
+function watchPause(){if(running()){S.segs[S.segs.length-1].e=Date.now();save();render()}}
+
+/* ===== Activities (own timestamps, independent of the watch) ===== */
+const runAct=()=>S.acts.find(a=>a.e==null);
+function clash(s,e,skip){const n=Date.now();return !S.overlap&&S.acts.some(a=>a.id!==skip&&s<(a.e==null?n:a.e)&&e>a.s)}
+function startAct(name){name=String(name||"").trim().slice(0,40);if(!name){toast("Enter an activity name.");return}
+ const n=Date.now(),r=runAct();
+ if(r&&!S.overlap){if(r.name===name){toast(name+" is already running.");return}r.e=n}
+ S.acts.push({id:uid(),name,s:n,e:null});save();render()}
+function stopAct(){const r=runAct();if(r){r.e=Date.now();save();render()}}
+
+/* ===== Calendar window stats (clipped to the window) ===== */
+function win(p){const t0=sod(Date.now());return[addD(t0,p==="day"?0:p==="week"?-6:-29),addD(t0,1)]}
+function byName(w0,w1){const n=Date.now(),m={};
+ S.acts.forEach(a=>{const a0=Math.max(a.s,w0),a1=Math.min(a.e==null?n:a.e,w1);if(a1>a0){const o=m[a.name]||(m[a.name]={ms:0,n:0});o.ms+=a1-a0;o.n++}});return m}
+const total=m=>Object.values(m).reduce((a,o)=>a+o.ms,0);
+const catOf=nm=>CAT[nm]||"o";
+
+/* ===== Views ===== */
+function render(){
+ $("#nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" aria-current="${k===tab}">${l}</button>`).join("");
+ $("#nav").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;render();scrollTo(0,0)}};
+ tickRefs=null;
+ ({watch:vWatch,acts:vActs,stats:vStats,line:vLine,ins:vIns})[tab]();warn();tick()}
+
+function vWatch(){
+ const started=S.segs.length>0,run=running();
+ let ticks="";for(let i=0;i<60;i++){const a=i*6*Math.PI/180,x1=160+Math.sin(a)*150,y1=160-Math.cos(a)*150,x2=160+Math.sin(a)*(i%5?144:138),y2=160-Math.cos(a)*(i%5?144:138);
+  ticks+=`<line class="tk" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${i%5?"#86d3ff":"#c9a45c"}" stroke-width="${i%5?1.2:2}" opacity=".18"/>`}
+ const hist=S.segs.slice().reverse().map((g,i)=>`<div><span>Session ${S.segs.length-i}<br><small>${dtm(g.s)} → ${g.e==null?"running":dtm(g.e)}</small></span><span class="r num">${fd((g.e==null?Date.now():g.e)-g.s)}</span></div>`).join("");
+ $("#view").innerHTML=`
+ <div class="dial"><svg viewBox="0 0 320 320" aria-hidden="true">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cf9a"/><stop offset="1" stop-color="#86d3ff"/></linearGradient></defs>
+  <circle cx="160" cy="160" r="156" fill="none" stroke="#2a3248" stroke-width="1"/>${ticks}
+  <circle cx="160" cy="160" r="124" fill="none" stroke="#1a2133" stroke-width="5"/>
+  <circle id="ring" cx="160" cy="160" r="124" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 160 160)" stroke-dasharray="779" stroke-dashoffset="779"/></svg>
+  <div class="mid"><div class="cap">TOTAL LIFE WATCH TIME</div><div class="big num" id="h">0</div><div class="cap" id="dayl">HOURS</div></div></div>
+ <div class="parts"><div><span class="num" id="d">0</span><small>days</small></div><div><span class="num" id="hh">00</span><small>hours</small></div><div><span class="num" id="m">00</span><small>minutes</small></div><div><span class="num" id="s">00</span><small>seconds</small></div></div>
+ <div class="ctl">${!started?`<button class="btn main" id="go">START MY LIFE WATCH</button>`:run?`<button class="btn" id="go">Pause</button>`:`<button class="btn main" id="go">Resume</button>`}</div>
+ <p class="mut" style="text-align:center">${started?"Watch started "+dtm(S.startedAt)+". Time counts from the saved start, so it keeps counting while this page is closed."+(run?"":" Paused now: time stops until you resume."):"Press start once. Your start time is saved on this device and the count never resets at midnight."}</p>
+ ${started?`<h3>Total accumulated</h3><div class="num" style="font-size:22px" id="acc"></div><h3>Session history</h3><div class="list">${hist}</div>`:""}`;
+ $("#go").onclick=()=>run?watchPause():watchStart();
+ tickRefs={ring:$("#ring"),h:$("#h"),d:$("#d"),hh:$("#hh"),m:$("#m"),s:$("#s"),acc:$("#acc"),dayl:$("#dayl"),tk:[...document.querySelectorAll(".tk")]}}
+
+function vActs(){
+ const r=runAct(),n=Date.now(),d0=n-30*MIN;
+ const hist=S.acts.slice().sort((a,b)=>b.s-a.s).slice(0,40).map(a=>`<div><span>${esc(a.name)}<br><small>${dtm(a.s)} → ${a.e==null?"running":tm(a.e)}</small></span><span class="r">${fd((a.e==null?n:a.e)-a.s)}<br><button class="btn sm" data-e="${a.id}">Edit</button></span></div>`).join("");
+ $("#view").innerHTML=`<h2>Activities</h2>
+ <p class="mut">Manual logging only. A web page cannot read what you do in other apps, so you record it here. Nothing leaves this device.</p>
+ ${r?`<div class="live"><div><b>${esc(r.name)}</b><br><small class="mut">since ${tm(r.s)}</small></div><div class="num" style="font-size:24px" id="ra"></div><button class="btn sm" id="stop">Stop</button></div>`:`<p class="mut">No activity running.</p>`}
+ <h3>${r?"Switch to":"Start"}</h3><div class="chips">${PRE.map(p=>`<button class="btn" data-a="${p}">${p}</button>`).join("")}</div>
+ <div class="row" style="margin-top:12px"><div><label for="cn">Or use your own name</label><input id="cn" maxlength="40" placeholder="e.g. Cooking"></div><button class="btn" id="cs" style="flex:0 0 auto">Start</button></div>
+ <h3>Add a past activity</h3>
+ <div class="row"><div><label for="mn">Activity</label><select id="mn">${PRE.map(p=>`<option>${p}</option>`).join("")}</select></div>
+ <div><label for="ms">Started</label><input id="ms" type="datetime-local" value="${loc(d0)}"></div>
+ <div><label for="md">Minutes</label><input id="md" type="number" min="1" max="10080" value="30"></div></div>
+ <div class="row" style="margin-top:10px"><button class="btn" id="ma" style="flex:0 0 auto">Add activity</button></div><div class="err" id="me"></div>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--fg);margin-top:8px"><input type="checkbox" id="ov" style="width:auto" ${S.overlap?"checked":""}> Allow overlapping activities</label>
+ <h3>History</h3><div class="list">${hist||`<p class="mut">Nothing logged yet. Start an activity above.</p>`}</div>`;
+ $("#view").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.a)startAct(b.dataset.a);if(b.dataset.e)openEdit(b.dataset.e)};
+ if(r)$("#stop").onclick=stopAct;
+ $("#cs").onclick=()=>startAct($("#cn").value);
+ $("#ov").onchange=e=>{S.overlap=e.target.checked;save()};
+ $("#ma").onclick=()=>{const s=new Date($("#ms").value).getTime(),mins=Number($("#md").value),name=$("#mn").value,E=$("#me");
+  if(!isFinite(s)){E.textContent="Pick a valid start time.";return}
+  if(!(mins>=1&&mins<=10080)){E.textContent="Enter minutes between 1 and 10,080.";return}
+  const e=s+mins*MIN;if(e>Date.now()+MIN){E.textContent="That ends in the future. Log it after it happens.";return}
+  if(clash(s,e)){E.textContent="This overlaps another activity. Change the time or allow overlaps.";return}
+  S.acts.push({id:uid(),name,s,e,manual:true});save();toast("Activity added.");render()}}
+
+function vStats(){
+ const n=Date.now(),[w0,w1]=win(period),m=byName(w0,w1),tot=total(m),t0=sod(n),today=total(byName(t0,addD(t0,1))),all=total(byName(0,n+DAY));
+ const names=Object.keys(m).sort((a,b)=>m[b].ms-m[a].ms),max=names.length?m[names[0]].ms:1;
+ const cats={p:0,e:0,r:0,o:0};names.forEach(k=>cats[catOf(k)]+=m[k].ms);
+ let off=25,donut="";if(tot)Object.keys(cats).forEach(k=>{const pc=cats[k]/tot*100;if(pc>0){donut+=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${CC[k]}" stroke-width="5" stroke-dasharray="${pc.toFixed(2)} ${(100-pc).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>`;off-=pc}});
+ const days=[];for(let i=13;i>=0;i--){const a=addD(t0,-i);days.push([a,total(byName(a,addD(a,1)))])}
+ const mx=Math.max(1*HR,...days.map(d=>d[1]));
+ const cols=days.map((d,i)=>{const h=d[1]/mx*70;return`<rect x="${i*20+2}" y="${80-h}" width="14" height="${Math.max(h,d[1]?2:0)}" rx="2" fill="#86d3ff"><title>${new Date(d[0]).toLocaleDateString()}: ${fd(d[1])}</title></rect>`}).join("");
+ $("#view").innerHTML=`<h2>Analytics</h2>
+ <h3>Life Watch elapsed time</h3><div class="kpi"><div><span class="num">${Math.floor(elapsed()/HR).toLocaleString()}</span><small>hours since you started</small></div></div>
+ <h3>Recorded activity time</h3><div class="kpi"><div><span class="num">${fd(today)}</span><small>today (calendar day)</small></div><div><span class="num">${fd(all)}</span><small>all recorded activity</small></div></div>
+ <h3>Period</h3><div class="seg">${[["day","Day"],["week","7 days"],["month","30 days"]].map(([k,l])=>`<button data-p="${k}" aria-pressed="${k===period}">${l}</button>`).join("")}</div>
+ ${tot?`<h3>Time per activity</h3><div class="list">${names.map(k=>`<div style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><span>${fd(m[k].ms)} · ${m[k].n}×</span></div><div class="bar"><i style="width:${m[k].ms/max*100}%;background:${CC[catOf(k)]}"></i></div></div>`).join("")}</div>
+ <h3>Productive, entertainment, rest</h3><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 42 42" width="140" height="140" aria-label="Category split">${donut}</svg>
+ <div>${Object.keys(cats).filter(k=>cats[k]).map(k=>`<div><span style="color:${CC[k]}">●</span> ${CN[k]} ${fd(cats[k])} <small class="mut">${Math.round(cats[k]/tot*100)}%</small></div>`).join("")}</div></div>
+ <h3>Last 14 days, hours recorded per day</h3><svg viewBox="0 0 280 86" width="100%" aria-label="Daily totals">${cols}</svg>`:`<p class="mut" style="margin-top:20px">No activity recorded in this period. Log one on the Activities tab to see charts.</p>`}`;
+ $("#view").onclick=e=>{const b=e.target.closest("[data-p]");if(b){period=b.dataset.p;render()}}}
+
+function vLine(){
+ const d0=sod(lineDay),d1=addD(d0,1),n=Date.now();
+ const items=S.acts.map(a=>({a,a0:Math.max(a.s,d0),a1:Math.min(a.e==null?n:a.e,d1)})).filter(x=>x.a1>x.a0).sort((x,y)=>x.a0-y.a0);
+ $("#view").innerHTML=`<h2>Daily timeline</h2><div class="row"><div><label for="ld">Day</label><input id="ld" type="date" value="${loc(d0).slice(0,10)}"></div></div>
+ <div class="strip" aria-hidden="true">${items.map(x=>`<i style="left:${(x.a0-d0)/DAY*100}%;width:${(x.a1-x.a0)/DAY*100}%;background:${CC[catOf(x.a.name)]}"></i>`).join("")}</div>
+ <div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+ <h3>Entries are calendar-day clipped</h3>
+ <div class="tl">${items.map(x=>`<div><b>${tm(x.a0)}</b> — ${esc(x.a.name)} <span class="mut">· ${fd(x.a1-x.a0)}${x.a.e==null?" · running":""}</span> <button class="btn sm" data-e="${x.a.id}" style="float:right">Edit</button></div>`).join("")||`<p class="mut">Nothing recorded for this day.</p>`}</div>`;
+ $("#ld").onchange=e=>{const t=new Date(e.target.value+"T12:00").getTime();if(isFinite(t)){lineDay=t;render()}};
+ $("#view").onclick=e=>{const b=e.target.closest("[data-e]");if(b)openEdit(b.dataset.e)}}
+
+/* ===== Edit dialog ===== */
+function openEdit(id){const a=S.acts.find(x=>x.id===id);if(!a)return;editId=id;
+ $("#modal").innerHTML=`<div role="dialog" aria-label="Edit activity"><b>Edit activity</b>
+ <div><label for="en">Name</label><input id="en" maxlength="40" value="${esc(a.name)}"></div>
+ <div><label for="es">Start</label><input id="es" type="datetime-local" value="${loc(a.s)}"></div>
+ <div><label for="ee">End ${a.e==null?"(running, leave empty)":""}</label><input id="ee" type="datetime-local" value="${a.e==null?"":loc(a.e)}"></div>
+ <div class="err" id="er"></div><div class="row"><button class="btn main" id="sv">Save changes</button><button class="btn" id="cx">Cancel</button><button class="btn bad" id="dl">Delete</button></div></div>`;
+ $("#modal").classList.add("on");
+ $("#cx").onclick=closeEdit;
+ $("#dl").onclick=function(){if(this.dataset.c){S.acts=S.acts.filter(x=>x.id!==id);save();closeEdit();render()}else{this.dataset.c=1;this.textContent="Confirm delete"}};
+ $("#sv").onclick=()=>{const name=$("#en").value.trim(),s=new Date($("#es").value).getTime(),ev=$("#ee").value,e=ev?new Date(ev).getTime():null,E=$("#er");
+  if(!name){E.textContent="Enter a name.";return}if(!isFinite(s)){E.textContent="Pick a valid start.";return}
+  if(e==null&&a.e!=null){E.textContent="Add an end time. Only the active session can stay open.";return}
+  if(e!=null&&!(e>s)){E.textContent="End must be after start.";return}
+  if(e!=null&&e>Date.now()+MIN){E.textContent="End cannot be in the future.";return}
+  if(clash(s,e==null?Date.now():e,id)){E.textContent="This overlaps another activity.";return}
+  a.name=name;a.s=s;a.e=e;save();closeEdit();render()}}
+function closeEdit(){editId=null;$("#modal").classList.remove("on")}
+
+/* ===== Insights (rule-based, local) + AI hook + export ===== */
+function summary(){const[w0,w1]=win("week"),m=byName(w0,w1),pm=byName(addD(w0,-7),w0);
+ return{generatedAt:new Date().toISOString(),lifeWatchHours:+(elapsed()/HR).toFixed(2),last7Days:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,{hours:+(v.ms/HR).toFixed(2),sessions:v.n}])),previous7Days:Object.fromEntries(Object.entries(pm).map(([k,v])=>[k,{hours:+(v.ms/HR).toFixed(2),sessions:v.n}]))}}
+/* AI integration point: set window.LIFEWATCH_AI_ENDPOINT to your own server that calls an AI API.
+   Never put an API key in this file. The server receives summary() and returns {text}. */
+async function analyzeWithAI(){const u=window.LIFEWATCH_AI_ENDPOINT;if(!u)return null;
+ const r=await fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(summary())});if(!r.ok)throw new Error("AI service error "+r.status);return(await r.json()).text}
+function insights(){const[w0,w1]=win("week"),m=byName(w0,w1),pm=byName(addD(w0,-7),w0),tot=total(m),out=[];
+ if(tot<HR){return["Not enough data yet. Insights appear after you record at least one hour of activity in the last 7 days."]}
+ const names=Object.keys(m).sort((a,b)=>m[b].ms-m[a].ms),top=names[0];
+ out.push(`Most of your recorded time in the last 7 days went to ${top}: ${fd(m[top].ms)}, ${Math.round(m[top].ms/tot*100)}% of what you logged.`);
+ const c={p:0,e:0,r:0,o:0};names.forEach(k=>c[catOf(k)]+=m[k].ms);
+ if(c.p>0&&c.e>0)out.push(`Productive time (${fd(c.p)}) versus entertainment (${fd(c.e)}): about ${(c.p/c.e).toFixed(1)} to 1.`);
+ if(pm[top]&&pm[top].ms>=HR){const ch=Math.round((m[top].ms-pm[top].ms)/pm[top].ms*100);out.push(`${top} is ${ch>=0?"up":"down"} ${Math.abs(ch)}% compared with the 7 days before.`)}
+ const act=new Set();S.acts.forEach(a=>{if(a.s<w1&&(a.e==null?Date.now():a.e)>w0)act.add(sod(a.s))});
+ out.push(`You logged activity on ${act.size} of the last 7 days, averaging ${fd(tot/Math.max(1,act.size))} per active day.`);
+ const lg=S.acts.filter(a=>a.s>=w0).sort((a,b)=>((b.e||Date.now())-b.s)-((a.e||Date.now())-a.s))[0];
+ if(lg)out.push(`Longest single session: ${esc(lg.name)}, ${fd((lg.e||Date.now())-lg.s)}.`);return out}
+function csv(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ return["name,start,end,duration_minutes,manual"].concat(S.acts.map(a=>[q(a.name),new Date(a.s).toISOString(),a.e==null?"":new Date(a.e).toISOString(),Math.round(((a.e==null?Date.now():a.e)-a.s)/MIN),!!a.manual].join(","))).join("\n")}
+function vIns(){
+ $("#view").innerHTML=`<h2>Insights</h2>
+ <div class="list">${insights().map(t=>`<div><span>${t}</span></div>`).join("")}</div>
+ <h3>AI life analysis</h3><p class="mut">Not connected. These insights are plain rules run on your own records, nothing is generated by AI. Version two can send the summary below to a server you control (see <code>analyzeWithAI</code> in the code).</p>
+ <textarea id="pay" readonly aria-label="AI payload">${esc(JSON.stringify(summary(),null,1))}</textarea>
+ <h3>Your data</h3><p class="mut">Everything is stored in this browser only. Nothing is monitored, uploaded or shared.</p>
+ <div class="row"><button class="btn" id="xj">Export JSON</button><button class="btn" id="xc">Export CSV</button><button class="btn" id="cp">Copy export text</button></div>
+ <textarea id="out" readonly aria-label="Export text" style="margin-top:10px;display:none"></textarea>
+ <h3>Erase</h3><button class="btn bad" id="er">Erase all data</button>`;
+ const show=(txt,name,type)=>{const o=$("#out");o.value=txt;o.style.display="block";
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  toast("Export ready below. If no file saved, use Copy export text.")};
+ $("#xj").onclick=()=>show(JSON.stringify(S,null,1),"life-watch.json","application/json");
+ $("#xc").onclick=()=>show(csv(),"life-watch-activities.csv","text/csv");
+ $("#cp").onclick=()=>{const o=$("#out");if(!o.value){show(JSON.stringify(S,null,1),"life-watch.json","application/json")}o.select();let ok=false;try{ok=document.execCommand("copy")}catch(e){}toast(ok?"Copied.":"Select the text and copy it manually.")};
+ $("#er").onclick=function(){if(this.dataset.c){S={segs:[],acts:[],overlap:false,startedAt:null};save();tab="watch";render()}else{this.dataset.c=1;this.textContent="Tap again to erase everything"}}}
+
+/* ===== Live tick ===== */
+function tick(){const n=Date.now();
+ if(tab==="watch"&&tickRefs){const el=elapsed(n),h=Math.floor(el/HR),t=tickRefs;
+  t.h.textContent=h.toLocaleString();t.d.textContent=Math.floor(h/24);t.hh.textContent=p2(h%24);t.m.textContent=p2(Math.floor(el/MIN)%60);t.s.textContent=p2(Math.floor(el/1000)%60);
+  t.ring.setAttribute("stroke-dashoffset",(779*(1-(el%DAY)/DAY)).toFixed(1));t.dayl.textContent="HOURS · DAY "+(Math.floor(el/DAY)+1);
+  const sec=Math.floor(el/1000)%60;t.tk.forEach((x,i)=>x.setAttribute("opacity",S.segs.length&&i<=sec?1:.18));
+  if(t.acc)t.acc.textContent=fd(el)+" across "+S.segs.length+" session"+(S.segs.length>1?"s":"")}
+ const ra=$("#ra"),r=runAct();if(ra&&r){const d=n-r.s;ra.textContent=p2(Math.floor(d/HR))+":"+p2(Math.floor(d/MIN)%60)+":"+p2(Math.floor(d/1000)%60)}}
+setInterval(tick,250);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+render();
+</script>
+</body>
+</html>
